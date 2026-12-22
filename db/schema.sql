@@ -97,6 +97,20 @@ CREATE TABLE IF NOT EXISTS progress_log (
     KEY idx_progress_student (student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 操作ログ（論文 6.2.4）。文献操作と日直情報の登録などを残す。
+-- duty_edit_log は出席状況編集、touch_edit_log はタッチ履歴編集であり、この表とは別。
+CREATE TABLE IF NOT EXISTS operation_log (
+    id           INT          NOT NULL AUTO_INCREMENT,
+    operated_at  DATETIME     NOT NULL,
+    actor        VARCHAR(80)  NOT NULL,
+    action       VARCHAR(40)  NOT NULL,
+    target       VARCHAR(120) NOT NULL DEFAULT '',
+    summary      TEXT         NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_operation_log_time (operated_at),
+    KEY idx_operation_log_action (action)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- 文献管理（Form8 が使用）
 -- 研究室DB (MySQL 5.1) の DESCRIBE 結果に合わせる。
 -- student_id は個人カルテ用。空なら研究室全体の登録（Form8）のまま。
@@ -124,6 +138,13 @@ CREATE TABLE IF NOT EXISTS duty_weekday_roster (
     student_id VARCHAR(20)  NOT NULL DEFAULT '',
     PRIMARY KEY (weekday, slot)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- 日直回数の調整月（論文 6.2.1）。指定した年月だけ自動割り振りで回数を寄せる。
+CREATE TABLE IF NOT EXISTS duty_adjust_month (
+    adjust_year  INT NOT NULL,
+    adjust_month INT NOT NULL,
+    PRIMARY KEY (adjust_year, adjust_month)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 研究室カレンダー（授業日・予定メモ）
 CREATE TABLE IF NOT EXISTS lab_calendar_day (

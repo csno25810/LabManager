@@ -20,7 +20,7 @@ namespace LabManager
         public Form16(Setting settings)
         {
             this.settings = settings ?? new Setting();
-            Text = "LabManager";
+            Text = AppVersion.Display;
             BackColor = Color.White;
             StartPosition = FormStartPosition.Manual;
             FormBorderStyle = FormBorderStyle.None;

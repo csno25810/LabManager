@@ -16,7 +16,8 @@ namespace LabManager
         {
             InitializeComponent();
             this.mySqlSet = settings;
-
+            Text = AppVersion.Title("4:統合管理システム用MenuForm");
+            label1.Text = "本Formは統合管理システムの各Formへ遷移するための\r\nMenuFormです。  バージョン " + AppVersion.Current + "\r\n";
         }
 
         private void MenuForm_Load(object sender, EventArgs e)
@@ -60,9 +61,15 @@ namespace LabManager
 
         private void button5_Click_1(object sender, EventArgs e)
         {
-            //文献管理システム
-            Form8 form8 = new Form8(mySqlSet);
-            form8.ShowDialog();
+            //文献管理システム。個人カルテとは別ログイン。
+            using (Form23 login = new Form23(mySqlSet))
+            {
+                if (login.ShowDialog(this) != DialogResult.OK || login.Session == null)
+                    return;
+
+                using (Form8 form8 = new Form8(mySqlSet, login.Session))
+                    form8.ShowDialog(this);
+            }
         }
 
         private void button6_Click_1(object sender, EventArgs e)
@@ -138,6 +145,18 @@ namespace LabManager
         {
             using (Form21 form21 = new Form21(mySqlSet))
                 form21.ShowDialog(this);
+        }
+
+        private void button16_Click(object sender, EventArgs e)
+        {
+            using (Form22 form22 = new Form22(mySqlSet))
+                form22.ShowDialog(this);
+        }
+
+        private void button17_Click(object sender, EventArgs e)
+        {
+            using (Form24 form24 = new Form24(mySqlSet))
+                form24.ShowDialog(this);
         }
 
         private void label1_Click(object sender, EventArgs e)

@@ -20,6 +20,8 @@ LabManager の開発用 MySQL スキーマ定義とサンプルデータ。
 | `migrate_010_add_lab_user.sql` | マルチデバイスログイン `lab_user` テーブルを追加（LabPortal） |
 | `migrate_011_add_touch_edit_log.sql` | タッチ履歴の手動編集ログ `touch_edit_log` を追加（Form17） |
 | `migrate_012_add_student_carte.sql` | 個人カルテ用 `progress_log` と `references_list.student_id` |
+| `migrate_013_add_operation_log.sql` | 操作ログ `operation_log` を追加（論文 6.2.4。MENU「21:操作ログ」） |
+| `migrate_014_add_duty_adjust_month.sql` | 日直回数の調整月 `duty_adjust_month` を追加（論文 6.2.1。MENU「22:日直回数」） |
 | `seed_carte_demo.sql` | 個人カルテ用の文献の仮データ（進捗は入れない） |
 | `fix_personal_info_names.sql` | 氏名が `????` 化した personal_info を修復 |
 
@@ -52,6 +54,8 @@ mysql -u root -p --default-character-set=utf8mb4 felica < db\migrate_009_add_dut
 mysql -u root -p --default-character-set=utf8mb4 felica < db\migrate_010_add_lab_user.sql
 mysql -u root -p --default-character-set=utf8mb4 felica < db\migrate_011_add_touch_edit_log.sql
 mysql -u root -p --default-character-set=utf8mb4 felica < db\migrate_012_add_student_carte.sql
+mysql -u root -p --default-character-set=utf8mb4 felica < db\migrate_013_add_operation_log.sql
+mysql -u root -p --default-character-set=utf8mb4 felica < db\migrate_014_add_duty_adjust_month.sql
 mysql -u root -p --default-character-set=utf8mb4 felica < db\seed.sql
 mysql -u root -p --default-character-set=utf8mb4 felica < db\seed_carte_demo.sql
 ```
@@ -171,6 +175,30 @@ Get-Content $env:TEMP\lab_seed.sql -Raw -Encoding UTF8 | mysql --default-charact
 
 Form5 で設定。授業日追加時に `duty_schedule` へ自動登録（土曜は日直なし）。
 
+#### duty_adjust_month（日直回数の調整月）
+
+| 列 | 型 | 意味 |
+|----|-----|------|
+| adjust_year | INT | 調整する年 |
+| adjust_month | INT | 調整する月（1〜12） |
+
+MENU「22:日直回数」で `duty_schedule` の学生番号ごとの担当回数を見ながら指定する。三か月ごとが目安。指定した年月の自動割り振りだけ、回数の少ない学生へ寄せる。授業日以外の判定は既存の `lab_calendar_day` を使う。
+
+#### operation_log（操作ログ）— 論文 6.2.4
+
+文献の登録・編集・削除・GoogleフォームCSV取込、日直情報の登録などを残す（migrate_013）。画面を開いたときテーブルが無ければ作成する。MENU「21:操作ログ」で見る。
+
+| 列 | 型 | 意味 |
+|----|-----|------|
+| id | INT | 連番 |
+| operated_at | DATETIME | 操作日時 |
+| actor | VARCHAR | 操作した人。画面から取れないときは `未ログイン` |
+| action | VARCHAR | 操作の種類（文献登録、文献編集、文献削除、文献取込、日直登録 など） |
+| target | VARCHAR | 対象（文献ID、学籍番号と日付 など） |
+| summary | TEXT | 内容の要約 |
+
+`duty_edit_log` は日直の**出席状況**の編集履歴、`touch_edit_log` はタッチ履歴の編集履歴であり、この操作ログとは役割が違う。
+
 #### duty_edit_log（出席状況編集ログ）
 
 出席状況編集フォームでの追加・更新・削除を記録する（migrate_007）。
@@ -210,9 +238,9 @@ Form17 での追加・時刻変更・削除を記録する（migrate_011）。�
 | login_id | VARCHAR | ログインID（学生は学籍番号、先生は `teacher`） |
 | student_id | VARCHAR | personal_info の学籍番号 |
 | password_hash | VARCHAR | PBKDF2 ハッシュ（平文は保存しない） |
-| role | VARCHAR | `student` / `teacher` / `admin`（権限の細分化は今後） |
+| role | VARCHAR | `student` / `teacher` / `admin`。文献管理では teacher / admin と教員を管理者とし、編集・削除を許可する |
 
-LabPortal の初回起動時、または LabManager の個人カルテログイン時に、`personal_info` から足りない行を作る（初期パスワード `lab2026`）。既存行は消さない。テレビの在席画面自体はログインしない。個人カルテは MENU「18:個人カルテ」から、同じ `lab_user` で入る。
+LabPortal の初回起動時、または LabManager の個人カルテ／文献管理ログイン時に、`personal_info` から足りない行を作る。初期パスワードの平文はここには書かない。既存行は消さない。テレビの在席画面自体はログインしない。個人カルテは MENU「18:個人カルテ」、文献管理は MENU「8:文献管理Form」から、同じ `lab_user` で入る。二つのログイン画面は別である。
 
 #### progress_log（研究進捗）— 個人カルテ
 
@@ -245,7 +273,7 @@ LabPortal の初回起動時、または LabManager の個人カルテログイ�
 | student_id | VARCHAR | 個人カルテ用。空なら Form8 の全体登録 |
 | title, author, year, notes, url, … | 各種 | 文献メタデータ（Form8 で CRUD） |
 
-個人カルテはその学籍番号の行だけ出す。Form8 の登録画面は従来どおり（`student_id` は空のまま）。
+個人カルテはその学籍番号の行だけ出す。Form8 の登録画面は `student_id` を書かない（空のまま）。文献管理はログイン後、一般は登録のみ、管理者は確認・編集・削除ができる。
 
 ---
 
@@ -271,6 +299,7 @@ duty_schedule ← duty_weekday_roster（曜日マスタ）
       ↑
 duty_edit_log（出席状況の編集履歴）
 touch_edit_log（タッチ履歴の編集履歴）
+operation_log（文献操作・日直情報登録などの操作ログ）
 
 lab_calendar_day（授業日・予定・授業回数算出）
 ```

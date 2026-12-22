@@ -489,6 +489,10 @@ namespace LabManager
             foreach (var date in selectedDates)
             {
                 InsertDutySchedulePunishment(studentId, date);
+                OperationLogStore.Record(
+                    OperationLogStore.ActionDutyRegister,
+                    studentId + " " + date.ToString("yyyy-MM-dd"),
+                    "罰直を登録。学籍番号=" + studentId + "、日付=" + date.ToString("yyyy-MM-dd"));
             }
 
             MessageBox.Show("罰直が登録されました。");
@@ -665,6 +669,39 @@ namespace LabManager
                 .ToList();
         }
 
+        private string PickLowestCountAvailable(
+            List<string> studentIds,
+            DayOfWeek dayOfWeek,
+            Dictionary<string, int> runningCounts,
+            HashSet<string> assignedIds)
+        {
+            string bestId = null;
+            int bestCount = int.MaxValue;
+            int bestOrder = int.MaxValue;
+
+            for (int i = 0; i < studentIds.Count; i++)
+            {
+                string sid = studentIds[i];
+                if (assignedIds.Contains(sid))
+                    continue;
+                if (!availabilityByStudent.TryGetValue(sid, out StudentAvailability availability))
+                    continue;
+                if (!IsAvailableOnDay(availability, dayOfWeek))
+                    continue;
+
+                int count = 0;
+                runningCounts.TryGetValue(sid, out count);
+                if (count < bestCount || (count == bestCount && i < bestOrder))
+                {
+                    bestId = sid;
+                    bestCount = count;
+                    bestOrder = i;
+                }
+            }
+
+            return bestId;
+        }
+
         private static bool IsAvailableOnDay(StudentAvailability availability, DayOfWeek dayOfWeek)
         {
             switch (dayOfWeek)
@@ -791,6 +828,11 @@ namespace LabManager
                 }
             }
 
+            OperationLogStore.Record(
+                OperationLogStore.ActionDutyRegister,
+                startDate.ToString("yyyy-MM-dd") + "〜" + endDate.ToString("yyyy-MM-dd"),
+                "曜日別登録で日直を登録。追加 " + registered + " 件、登校不可スキップ " + skipped + " 件、授業日以外 " + skippedNonClassDay + " 日");
+
             string message = $"日直を {registered} 件登録しました。";
             if (skippedNonClassDay > 0)
                 message += $"\n授業日以外の {skippedNonClassDay} 日はスキップしました。";
@@ -880,6 +922,9 @@ namespace LabManager
                 return;
 
             int studentIndex = 0;
+            Dictionary<string, int> countsBefore = DutyCountStore.LoadCountMap(out _);
+            var runningCounts = new Dictionary<string, int>(countsBefore, StringComparer.Ordinal);
+            bool usedAdjust = false;
 
             // 対象日生成（選択曜日かつ授業日のみ。土曜は日直対象外）
             List<DateTime> validDates = new List<DateTime>();
@@ -910,6 +955,29 @@ namespace LabManager
             foreach (DateTime date in validDates)
             {
                 int assignedToday = 0;
+                bool adjustThisDay = DutyCountStore.IsAdjustMonth(date.Year, date.Month);
+                if (adjustThisDay)
+                    usedAdjust = true;
+
+                if (adjustThisDay)
+                {
+                    var assignedIds = new HashSet<string>(StringComparer.Ordinal);
+                    while (assignedToday < dailyCount)
+                    {
+                        string sid = PickLowestCountAvailable(studentIds, date.DayOfWeek, runningCounts, assignedIds);
+                        if (string.IsNullOrEmpty(sid))
+                            break;
+
+                        InsertDutySchedule(sid, date);
+                        assignedIds.Add(sid);
+                        if (!runningCounts.ContainsKey(sid))
+                            runningCounts[sid] = 0;
+                        runningCounts[sid]++;
+                        assignedToday++;
+                    }
+                    continue;
+                }
+
                 int tried = 0;
 
                 while (assignedToday < dailyCount && tried < studentIds.Count * 2)
@@ -1017,7 +1085,23 @@ namespace LabManager
                 }
             }*/
 
+            OperationLogStore.Record(
+                OperationLogStore.ActionDutyRegister,
+                startDate.ToString("yyyy-MM-dd") + "〜" + endDate.ToString("yyyy-MM-dd"),
+                "自動割り振りで日直を登録。対象学生 " + studentIds.Count + " 人、授業日 " + validDates.Count + " 日、1日あたり " + dailyCount + " 人");
+
+            if (usedAdjust)
+            {
+                Dictionary<string, int> countsAfter = DutyCountStore.LoadCountMap(out _);
+                OperationLogStore.Record(
+                    OperationLogStore.ActionDutyAdjust,
+                    startDate.ToString("yyyy-MM-dd") + "〜" + endDate.ToString("yyyy-MM-dd"),
+                    "調整月の自動割り振り。回数の変化: " + DutyCountStore.FormatCountChanges(countsBefore, countsAfter));
+            }
+
             string doneMessage = "Googleフォームの可否を考慮して自動割り振りを行いました。";
+            if (usedAdjust)
+                doneMessage += "\n調整月のため、担当回数の少ない学生へ寄せました。";
             if (skippedNonClassDay > 0)
                 doneMessage += $"\n授業日以外の {skippedNonClassDay} 日はスキップしました。";
 

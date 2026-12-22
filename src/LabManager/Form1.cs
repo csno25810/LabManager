@@ -29,6 +29,7 @@ namespace LabManager
 
         private Label lblOccupancy;
         private Label lblDutyHeader;
+        private Label lblVersion;
 
         // 設定ファイルをリードする
         public Setting mySqlSet = new Setting();
@@ -93,6 +94,15 @@ namespace LabManager
                 BorderStyle = BorderStyle.FixedSingle,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Text = "  本日の日直"
+            };
+
+            lblVersion = new Label
+            {
+                AutoSize = true,
+                Font = UiFonts.Get(9F),
+                ForeColor = Color.DimGray,
+                BackColor = Color.White,
+                Text = AppVersion.Current
             };
 
             // LabelTEST
@@ -171,8 +181,11 @@ namespace LabManager
 
             Controls.Add(lblOccupancy);
             Controls.Add(lblDutyHeader);
+            Controls.Add(lblVersion);
             lblOccupancy.BringToFront();
             lblDutyHeader.BringToFront();
+            lblVersion.Location = new Point(Math.Max(4, winWidth - 72), 8);
+            lblVersion.BringToFront();
 
             Shown += Form1_Shown;
         }
@@ -208,12 +221,12 @@ namespace LabManager
         {
             if (Connector.IsConnected)
             {
-                this.Text = "LabManager";
+                this.Text = AppVersion.Display;
                 timer1.Enabled = true;
             }
             else
             {
-                this.Text = "LabManager  [未接続]";
+                this.Text = AppVersion.Display + "  [未接続]";
                 timer1.Enabled = false;
             }
         }
