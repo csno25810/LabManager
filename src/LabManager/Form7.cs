@@ -140,6 +140,10 @@ namespace LabManager
 
             Connector.ExecuteCommand(updateQuery1);
             Connector.ExecuteCommand(updateQuery2);
+            OperationLogStore.Record(
+                OperationLogStore.ActionDutySwap,
+                date1 + "/" + date2,
+                "日直変更で担当を入れ替え。" + date1 + ":" + studentId1 + " と " + date2 + ":" + studentId2);
         }
         private void textBox1_TextChanged(object sender, EventArgs e)
         {

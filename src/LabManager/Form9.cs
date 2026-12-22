@@ -74,6 +74,10 @@ namespace LabManager
                 VALUES ('{date}', '{studentId}', 0, 0, 0)";
 
             Connector.ExecuteCommand(insertQuery);
+            OperationLogStore.Record(
+                OperationLogStore.ActionDutyRegister,
+                studentId + " " + date,
+                "日直登録Formで日直を追加。学籍番号=" + studentId + "、日付=" + date);
             MessageBox.Show("日直を追加しました");
 
             LoadDutySchedule();  // 更新後に再読み込み
@@ -99,6 +103,10 @@ namespace LabManager
                 WHERE duty_date = '{date}' AND student_id = '{studentId}'";
 
             Connector.ExecuteCommand(deleteQuery);
+            OperationLogStore.Record(
+                OperationLogStore.ActionDutyDelete,
+                studentId + " " + date,
+                "日直登録Formで日直を削除。学籍番号=" + studentId + "、日付=" + date);
             MessageBox.Show("日直を削除しました");
 
             LoadDutySchedule();  // 更新後に再読み込み

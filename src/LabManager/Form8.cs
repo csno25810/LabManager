@@ -18,6 +18,8 @@ namespace LabManager
     {
         // MySQL接続設定（研究室：server=localhost;Database=felica;Uid=root;Pwd=; もここに入る想定）
         private Setting mySqlSet;
+        private readonly LabSession session;
+        private readonly bool isAdmin;
 
         // DataGridView に表示するデータテーブル
         private DataTable referenceTable = new DataTable();
@@ -29,10 +31,12 @@ namespace LabManager
         private readonly string googleFormCsvUrl =
       "https://docs.google.com/spreadsheets/d/e/2PACX-1vTNSU7NP_vyrfFULzCBCHuppfmM4YdFeDjlwf5HyA-0ZZOq0igozt3dQJXwwB9XuR-rlXwQ5HG7SZfc/pub?output=csv";
 
-        public Form8(Setting settings)
+        public Form8(Setting settings, LabSession session)
         {
             InitializeComponent();
             this.mySqlSet = settings;
+            this.session = session ?? new LabSession();
+            this.isAdmin = this.session.IsTeacher;
 
             // Genre候補
             if (comboBoxGenre.Items.Count == 0)
@@ -40,7 +44,49 @@ namespace LabManager
                 comboBoxGenre.Items.AddRange(new object[] { "画像", "経路", "WEB" });
             }
 
-            LoadReferences();
+            ApplyRoleUi();
+            OperationLogStore.SetActorFromSession(this.session);
+            FormClosed += (sender, e) => OperationLogStore.ClearActor();
+
+            if (isAdmin)
+                LoadReferences();
+        }
+
+        private void ApplyRoleUi()
+        {
+            string who = string.IsNullOrEmpty(session.Name) ? session.LoginId : session.Name;
+            if (isAdmin)
+            {
+                Text = "文献管理（管理者）";
+            }
+            else
+            {
+                Text = "文献管理（登録）";
+                dataGridView1.Visible = false;
+                buttonDelete.Visible = false;
+                buttonEdit.Visible = false;
+                buttonCopyCitation.Visible = false;
+                buttonSortByGenre.Visible = false;
+                buttonSortById.Visible = false;
+            }
+
+            var roleLabel = new Label
+            {
+                AutoSize = true,
+                Location = new Point(20, 545),
+                Text = (isAdmin ? "管理者: " : "一般: ") + (who ?? "") +
+                       (isAdmin ? "　確認・編集・削除ができます。" : "　文献の登録だけできます。")
+            };
+            Controls.Add(roleLabel);
+        }
+
+        private bool RequireAdmin(string actionName)
+        {
+            if (isAdmin)
+                return true;
+
+            MessageBox.Show("文献の" + actionName + "は管理者だけができます。データベースは変更していません。");
+            return false;
         }
 
         // CSV 1レコード
@@ -100,6 +146,9 @@ namespace LabManager
                     csv.Context.RegisterClassMap<FormDataMap>();
                     records = csv.GetRecords<FormData>().ToList();
                 }
+
+                int importedInsert = 0;
+                int importedUpdate = 0;
 
                 using (var connection = new MySqlConnection(mySqlSet.ConnectionString))
                 {
@@ -168,6 +217,7 @@ namespace LabManager
                                 ins.Parameters.AddWithValue("@open_date", openDate); // 論文でも入ってたら保存はする
 
                                 ins.ExecuteNonQuery();
+                                importedInsert++;
                             }
                         }
                         else
@@ -215,6 +265,10 @@ namespace LabManager
 
                             if (existingId >= 0)
                             {
+                                // 既存行の更新は管理者の操作。一般利用者の取込では書き換えない。
+                                if (!isAdmin)
+                                    continue;
+
                                 // 参照日が違うなら更新
                                 if (!string.IsNullOrWhiteSpace(openDate) && existingOpenDate != openDate)
                                 {
@@ -242,6 +296,7 @@ namespace LabManager
                                         upd.Parameters.AddWithValue("@id", existingId);
 
                                         upd.ExecuteNonQuery();
+                                        importedUpdate++;
                                     }
                                 }
                                 // 参照日が同じなら何もしない（重複扱い）
@@ -269,13 +324,21 @@ namespace LabManager
                                     ins.Parameters.AddWithValue("@open_date", openDate);
 
                                     ins.ExecuteNonQuery();
+                                    importedInsert++;
                                 }
                             }
                         }
                     }
                 }
 
-                LoadReferences();
+                EnsureConnectorForLog();
+                OperationLogStore.Record(
+                    OperationLogStore.ActionReferenceImport,
+                    "references_list",
+                    "GoogleフォームCSV取込。追加 " + importedInsert + " 件、更新 " + importedUpdate + " 件");
+
+                if (isAdmin)
+                    LoadReferences();
                 MessageBox.Show("Googleフォームのデータを取り込みました。");
             }
             catch (Exception ex)
@@ -383,15 +446,26 @@ namespace LabManager
                 }
             }
 
-            LoadReferences();
+            EnsureConnectorForLog();
+            OperationLogStore.Record(
+                OperationLogStore.ActionReferenceAdd,
+                title,
+                "文献を登録。タイトル=" + title + "、著者=" + author + "、発行年=" + year);
+
+            if (isAdmin)
+                LoadReferences();
             ClearFields();
         }
 
         private void buttonDelete_Click(object sender, EventArgs e)
         {
+            if (!RequireAdmin("削除"))
+                return;
+
             if (dataGridView1.SelectedRows.Count == 0) return;
 
             int id = Convert.ToInt32(dataGridView1.SelectedRows[0].Cells["id"].Value);
+            string deletedTitle = dataGridView1.SelectedRows[0].Cells["title"].Value?.ToString() ?? "";
 
             using (var conn = new MySqlConnection(mySqlSet.ConnectionString))
             {
@@ -403,12 +477,22 @@ namespace LabManager
                 }
             }
 
-            LoadReferences();
+            EnsureConnectorForLog();
+            OperationLogStore.Record(
+                OperationLogStore.ActionReferenceDelete,
+                "id=" + id,
+                "文献を削除。id=" + id + "、タイトル=" + deletedTitle);
+
+            if (isAdmin)
+                LoadReferences();
             ClearFields();
         }
 
         private void buttonEdit_Click(object sender, EventArgs e)
         {
+            if (!RequireAdmin("編集"))
+                return;
+
             if (dataGridView1.SelectedRows.Count == 0) return;
 
             int id = Convert.ToInt32(dataGridView1.SelectedRows[0].Cells["id"].Value);
@@ -455,8 +539,20 @@ namespace LabManager
                 }
             }
 
-            LoadReferences();
+            EnsureConnectorForLog();
+            OperationLogStore.Record(
+                OperationLogStore.ActionReferenceEdit,
+                "id=" + id,
+                "文献を編集。id=" + id + "、タイトル=" + title + "、著者=" + author);
+
+            if (isAdmin)
+                LoadReferences();
             ClearFields();
+        }
+
+        private void EnsureConnectorForLog()
+        {
+            // ログ用。未接続なら記録を飛ばす。接続失敗のダイアログで文献操作を止めない。
         }
 
         // クリック順を記録（複数選択の順番制御）

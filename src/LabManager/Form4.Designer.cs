@@ -264,7 +264,9 @@ namespace LabManager
             this.button12.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.button12.Size = new System.Drawing.Size(190, 39);
             this.button12.TabIndex = 16;
+            this.button12.Text = "17:タッチ履歴編集";
             this.button12.UseVisualStyleBackColor = false;
+            this.button12.Click += new System.EventHandler(this.button12_Click);
             // 
             // button13
             // 
@@ -277,7 +279,9 @@ namespace LabManager
             this.button13.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.button13.Size = new System.Drawing.Size(190, 39);
             this.button13.TabIndex = 17;
+            this.button13.Text = "18:個人カルテ";
             this.button13.UseVisualStyleBackColor = false;
+            this.button13.Click += new System.EventHandler(this.button13_Click);
             // 
             // button14
             // 
@@ -290,7 +294,9 @@ namespace LabManager
             this.button14.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.button14.Size = new System.Drawing.Size(190, 39);
             this.button14.TabIndex = 18;
+            this.button14.Text = "19:進捗閲覧";
             this.button14.UseVisualStyleBackColor = false;
+            this.button14.Click += new System.EventHandler(this.button14_Click);
             // 
             // button15
             // 
@@ -303,7 +309,9 @@ namespace LabManager
             this.button15.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.button15.Size = new System.Drawing.Size(190, 39);
             this.button15.TabIndex = 19;
+            this.button15.Text = "20:進捗登録";
             this.button15.UseVisualStyleBackColor = false;
+            this.button15.Click += new System.EventHandler(this.button15_Click);
             // 
             // button16
             // 
@@ -316,7 +324,9 @@ namespace LabManager
             this.button16.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.button16.Size = new System.Drawing.Size(190, 39);
             this.button16.TabIndex = 20;
+            this.button16.Text = "21:操作ログ";
             this.button16.UseVisualStyleBackColor = false;
+            this.button16.Click += new System.EventHandler(this.button16_Click);
             // 
             // button17
             // 
@@ -329,7 +339,9 @@ namespace LabManager
             this.button17.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.button17.Size = new System.Drawing.Size(190, 39);
             this.button17.TabIndex = 21;
+            this.button17.Text = "22:日直回数";
             this.button17.UseVisualStyleBackColor = false;
+            this.button17.Click += new System.EventHandler(this.button17_Click);
             // 
             // button18
             // 

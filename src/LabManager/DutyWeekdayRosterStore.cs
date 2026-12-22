@@ -279,6 +279,10 @@ namespace LabManager
             if (!Connector.TryExecuteCommand(sql, out errorMessage))
                 return false;
 
+            OperationLogStore.Record(
+                OperationLogStore.ActionDutyRegister,
+                studentId + " " + dateText,
+                "日直を登録。学籍番号=" + studentId + "、日付=" + dateText);
             return true;
         }
 

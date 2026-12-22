@@ -282,6 +282,10 @@ namespace LabManager
             }
 
             UpdateRosterSummaryLabel(roster);
+            OperationLogStore.Record(
+                OperationLogStore.ActionDutyRosterSave,
+                "duty_weekday_roster",
+                "曜日別担当を保存。" + DutyWeekdayRosterStore.FormatRosterSummary(roster, studentChoices).Replace("\r\n", " / "));
             MessageBox.Show("曜日別担当を保存しました。", "日直管理");
         }
     }
