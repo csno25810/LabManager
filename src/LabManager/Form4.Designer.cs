@@ -294,7 +294,9 @@ namespace LabManager
             this.button14.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.button14.Size = new System.Drawing.Size(190, 39);
             this.button14.TabIndex = 18;
+            this.button14.Text = "19:進捗閲覧";
             this.button14.UseVisualStyleBackColor = false;
+            this.button14.Click += new System.EventHandler(this.button14_Click);
             // 
             // button15
             // 
@@ -307,7 +309,9 @@ namespace LabManager
             this.button15.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.button15.Size = new System.Drawing.Size(190, 39);
             this.button15.TabIndex = 19;
+            this.button15.Text = "20:進捗登録";
             this.button15.UseVisualStyleBackColor = false;
+            this.button15.Click += new System.EventHandler(this.button15_Click);
             // 
             // button16
             // 

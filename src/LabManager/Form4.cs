@@ -128,6 +128,18 @@ namespace LabManager
             }
         }
 
+        private void button14_Click(object sender, EventArgs e)
+        {
+            using (Form20 form20 = new Form20(mySqlSet))
+                form20.ShowDialog(this);
+        }
+
+        private void button15_Click(object sender, EventArgs e)
+        {
+            using (Form21 form21 = new Form21(mySqlSet))
+                form21.ShowDialog(this);
+        }
+
         private void label1_Click(object sender, EventArgs e)
         {
 

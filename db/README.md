@@ -20,7 +20,7 @@ LabManager の開発用 MySQL スキーマ定義とサンプルデータ。
 | `migrate_010_add_lab_user.sql` | マルチデバイスログイン `lab_user` テーブルを追加（LabPortal） |
 | `migrate_011_add_touch_edit_log.sql` | タッチ履歴の手動編集ログ `touch_edit_log` を追加（Form17） |
 | `migrate_012_add_student_carte.sql` | 個人カルテ用 `progress_log` と `references_list.student_id` |
-| `seed_carte_demo.sql` | 個人カルテ用の進捗・文献の仮データ |
+| `seed_carte_demo.sql` | 個人カルテ用の文献の仮データ（進捗は入れない） |
 | `fix_personal_info_names.sql` | 氏名が `????` 化した personal_info を修復 |
 
 ## 適用方法（ローカルMySQLに対して）
@@ -226,7 +226,7 @@ LabPortal の初回起動時、または LabManager の個人カルテログイ�
 | title | VARCHAR | タイトル |
 | content | TEXT | 途中経過の本文 |
 
-開発用の仮データは `seed_carte_demo.sql`。カルテ画面を開いたとき、seed 学生に行が無ければ同じ内容を入れる。
+進捗の仮データは入れない。MENU「20:進捗登録」で `progress_log` に保存し、「19:進捗閲覧」と個人カルテで見る。文献の仮データは `seed_carte_demo.sql`。カルテ画面を開いたとき、seed 学生に文献が無ければ同じ内容を入れる。
 
 #### diary_log（日誌）— 先輩機能
 

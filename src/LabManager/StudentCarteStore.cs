@@ -65,7 +65,7 @@ namespace LabManager
         public static StudentCarte Load(string studentId)
         {
             EnsureSchema();
-            SeedDemoIfEmpty();
+            SeedLiteratureDemoIfEmpty();
 
             string id = (studentId ?? "").Trim();
             var carte = new StudentCarte
@@ -109,17 +109,16 @@ namespace LabManager
         }
 
         /// <summary>
-        /// 開発用の仮データ。seed 学生に進捗・文献が無いときだけ入れる。
-        /// 進捗＝研究の途中経過。文献＝その人が読んだ論文・資料。日誌・カレンダーは使わない。
+        /// 開発用の仮データ。seed 学生に文献が無いときだけ入れる。
+        /// 進捗は progress_log の登録行だけを出すので、ここでは入れない。
+        /// 文献＝その人が読んだ論文・資料。日誌・カレンダーは使わない。
         /// </summary>
-        public static void SeedDemoIfEmpty()
+        public static void SeedLiteratureDemoIfEmpty()
         {
             foreach (string studentId in DemoStudentIds)
             {
                 if (!PersonExists(studentId))
                     continue;
-                if (CountRows(ProgressTable, studentId) == 0)
-                    InsertDemoProgress(studentId);
                 if (CountRows(LiteratureTable, studentId) == 0)
                     InsertDemoLiterature(studentId);
             }
@@ -149,21 +148,6 @@ namespace LabManager
             return ToInt(table.Rows[0]["n"]);
         }
 
-        private static void InsertDemoProgress(string studentId)
-        {
-            string[] titles;
-            string[] contents;
-            DemoProgressFor(studentId, out titles, out contents);
-            string[] dates = { "2026-10-08", "2026-10-15", "2026-10-22" };
-            for (int i = 0; i < titles.Length; i++)
-            {
-                Connector.TryExecuteCommand(
-                    $@"INSERT INTO progress_log (student_id, progress_date, title, content)
-                       VALUES ('{Escape(studentId)}', '{dates[i]}', '{Escape(titles[i])}', '{Escape(contents[i])}')",
-                    out _);
-            }
-        }
-
         private static void InsertDemoLiterature(string studentId)
         {
             string title1;
@@ -185,47 +169,6 @@ namespace LabManager
                     ('{Escape(studentId)}', '{Escape(title2)}', '{Escape(author2)}', '紀要', '2023',
                      '個人カルテ用の仮データ', '', '', '2026-10-18', '', '45-52', 'WEB')",
                 out _);
-        }
-
-        private static void DemoProgressFor(string studentId, out string[] titles, out string[] contents)
-        {
-            titles = new[] { "テーマの整理（仮）", "関連研究（仮）", "今週の作業（仮）" };
-            contents = new[]
-            {
-                "研究の目的と、今学期に進める範囲を書き出した。",
-                "近いテーマの論文を読み、使えそうな点をメモした。",
-                "実験または実装の途中経過を残した。"
-            };
-            if (studentId == "0001")
-            {
-                titles = new[] { "在席判定の検討（仮）", "関連研究の整理（仮）", "実装の確認（仮）" };
-                contents = new[]
-                {
-                    "タッチ回数の奇数偶数で在席を出せるか検討した。",
-                    "入退室管理の文献を2件読んだ。",
-                    "カルテに出す出席の集計を確認した。"
-                };
-            }
-            else if (studentId == "0002")
-            {
-                titles = new[] { "日直運用の確認（仮）", "罰直の扱い（仮）", "画面の見やすさ（仮）" };
-                contents = new[]
-                {
-                    "曜日別日直が授業日だけ入るか確認した。",
-                    "遅刻と罰直の記録の残り方を見た。",
-                    "本日までの日直だけ出す案を試した。"
-                };
-            }
-            else if (studentId == "5810")
-            {
-                titles = new[] { "まとめ画面の設計（仮）", "在席と日直の束ね（仮）", "個人カルテの試作（仮）" };
-                contents = new[]
-                {
-                    "在席・日直・日誌を1画面に置く配置を検討した。",
-                    "学籍番号を共通キーに、機能ごとの記録を一人分へ束ねる方針にした。",
-                    "出席・日直・進捗・文献を個人画面に出す試作を進めた。"
-                };
-            }
         }
 
         private static void DemoLiteratureFor(
@@ -427,8 +370,6 @@ namespace LabManager
             }
 
             section.Rows = table;
-            if (table.Rows.Count == 0)
-                section.Detail = "この学籍番号の進捗はありません。";
             return section;
         }
 
